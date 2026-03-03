@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <title>Guess My Vibe</title>
+  <style>
+    :root{
+      --bg:#000;
+      --card:#111;
+      --muted:rgba(255,255,255,.65);
+      --muted2:rgba(255,255,255,.45);
+      --line:rgba(255,255,255,.14);
+      --white:#fff;
+      --black:#000;
+      --r:22px;
+      --pad:22px;
+      --safeB: env(safe-area-inset-bottom, 0px);
+      --safeT: env(safe-area-inset-top, 0px);
+    }
+
+    /* Mobile UX: prevent accidental long-press selection + highlight */
+    html, body{
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+ -webkit-tap-highlight-color: transparent; }
+    body{
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+ -webkit-user-select:none; user-select:none; }
+    button, a, .holdInner, .tab, .vibeBtn, .pill, .card *{ -webkit-user-select:none; user-select:none; }
+    *{box-sizing:border-box}
+    html,body{
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+height:100%}
+    body{
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+
+      margin:0;
+      background:var(--bg);
+      color:var(--white);
+      font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",system-ui,Segoe UI,Roboto,Helvetica,Arial;
+      -webkit-font-smoothing:antialiased;
+      text-rendering:optimizeLegibility;
+      overflow:hidden;
+    }
+    .app{
+      height:100%;
+      width:100%;
+      display:flex;
+      flex-direction:column;
+      padding-top:calc(14px + var(--safeT));
+      padding-bottom:calc(14px + var(--safeB));
+    }
+    .screen{
+      flex:1;
+      display:none;
+      flex-direction:column;
+      align-items:center;
+      justify-content:flex-start;
+      padding:0 var(--pad);
+      padding-bottom: calc(92px + var(--safeB)); /* keep clear of fixed footer */
+      gap:14px;
+      overflow:hidden;
+    }
+    .screen.active{display:flex}
+    .topSpace{height:6px}
+    .eyes{font-size:44px; line-height:1; margin-top:6px}
+
+    /* Prevent long-press text selection + tap highlight */
+    *{ -webkit-tap-highlight-color: transparent; }
+    body{ user-select:none; -webkit-user-select:none; }
+    input, textarea{ user-select:text; -webkit-user-select:text; }
+
+    /* Intro: push the stack slightly down so it feels centered on phone */
+    #scr_intro .topSpace{height:112px}
+    #scr_intro .eyes{margin-top:16px}
+    h1{
+      font-size:34px;
+      letter-spacing:-0.02em;
+      margin:0;
+      font-weight:780;
+      text-align:center;
+    }
+    h2{
+      font-size:22px;
+      letter-spacing:-0.01em;
+      margin:0;
+      font-weight:750;
+      text-align:center;
+    }
+    .sub{
+      margin:0;
+      font-size:15px;
+      color:var(--muted);
+      text-align:center;
+      line-height:1.35;
+      max-width:26ch;
+    }
+
+    .btnRow{display:flex; gap:10px; width:100%; justify-content:center; flex-wrap:wrap}
+    .btn{
+      border:0;
+      border-radius:999px;
+      padding:12px 16px;
+      font-weight:760;
+      font-size:15px;
+      letter-spacing:-0.01em;
+      cursor:pointer;
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn.primary{background:var(--white); color:var(--black); min-width:180px}
+    .btn.secondary{background:#1a1a1a; color:var(--white)}
+    .btn.light{background:rgba(255,255,255,.10); color:var(--white); border:1px solid rgba(255,255,255,.14)}
+    .btn.ghost{background:transparent; color:var(--white); border:1px solid var(--line)}
+    .btn.small{padding:10px 14px; font-size:14px; min-width:unset}
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:8px 12px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      color:var(--muted);
+      font-size:13px;
+      letter-spacing:-0.01em;
+      user-select:none;
+    }
+    .footerLinks{
+      position:fixed;
+      left:0; right:0;
+      bottom:calc(10px + var(--safeB));
+      display:flex;
+      justify-content:center;
+      gap:14px;
+      font-size:12px;
+      color:var(--muted2);
+      padding:0 14px;
+      pointer-events:auto;
+    }
+    .footerLinks a{
+      color:inherit;
+      text-decoration:none;
+      border-bottom:1px solid rgba(255,255,255,.15);
+      padding-bottom:2px;
+    }
+
+    /* Hold ring */
+    .holdWrap{
+      width:246px;
+      height:246px;
+      position:relative;
+      display:grid;
+      place-items:center;
+      margin-top:6px;
+      flex:0 0 auto;
+    }
+    .ring{
+      width:246px;
+      height:246px;
+      border-radius:50%;
+      background:conic-gradient(rgba(255,255,255,.92) 0deg, rgba(255,255,255,.10) 0deg);
+      -webkit-mask: radial-gradient(circle, transparent 63%, #000 64%);
+              mask: radial-gradient(circle, transparent 63%, #000 64%);
+      filter: drop-shadow(0 0 14px rgba(255,255,255,.08));
+      transition: filter .25s ease;
+    }
+    .holdInner{
+      position:absolute;
+      touch-action:none;
+      inset:22px;
+      border-radius:50%;
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.12);
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      gap:6px;
+      user-select:none;
+    }
+    .holdLabel{
+      font-weight:850;
+      font-size:16px;
+      letter-spacing:0.08em;
+      opacity:.92;
+    }
+    .holdHint{
+      font-size:12px;
+      color:var(--muted2);
+      letter-spacing:-0.01em;
+    }
+    .micro{
+      font-size:13px;
+      color:var(--muted);
+      text-align:center;
+      line-height:1.35;
+      max-width:34ch;
+    }
+
+    /* Result */
+    .card{
+      width:100%;
+      max-width:360px;
+      border-radius:var(--r);
+      background:rgba(255,255,255,.045);
+      border:1px solid rgba(255,255,255,.12);
+      padding:18px 18px 16px;
+      box-shadow: 0 10px 26px rgba(0,0,0,.22);
+      backdrop-filter: blur(14px);
+    }
+    .pct{
+      font-size:72px;
+      font-weight:880;
+      letter-spacing:-0.03em;
+      margin:4px 0 6px;
+      text-align:center;
+    }
+    .kv{
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      margin-top:12px;
+    }
+    .kvCol{
+      flex:1;
+      padding:10px 12px;
+      border-radius:16px;
+      border:1px solid rgba(255,255,255,.10);
+      background:rgba(255,255,255,.035);
+      text-align:left;
+    }
+    .kvTop{font-size:11px; letter-spacing:.10em; color:var(--muted2); font-weight:850}
+    .kvVal{margin-top:6px; font-size:15px; font-weight:780; letter-spacing:-0.01em}
+    .dot{
+      width:10px;height:10px;border-radius:99px; display:inline-block; vertical-align:middle; margin-right:8px;
+      box-shadow:0 0 14px rgba(255,255,255,.12);
+    }
+
+    /* Blurred selfie reveal */
+    .selfieFrame{
+      width:100%;
+      max-width:360px;
+      border-radius:var(--r);
+      overflow:hidden;
+      border:1px solid var(--line);
+      background:#0b0b0b;
+      position:relative;
+    }
+    .selfieFrame img{
+      width:100%;
+      height:220px;
+      object-fit:cover;
+      display:block;
+      filter: blur(18px) saturate(1.1);
+      transform:scale(1.06);
+      transition: filter .55s ease, transform .55s ease;
+    }
+    .selfieFrame.revealed img{
+      filter: blur(0px) saturate(1.05);
+      transform:scale(1.00);
+    }
+    .selfieBadge{
+      position:absolute;
+      top:12px; left:12px;
+      padding:8px 10px;
+      border-radius:999px;
+      background:rgba(0,0,0,.42);
+      border:1px solid rgba(255,255,255,.14);
+      font-size:12px;
+      color:rgba(255,255,255,.85);
+      backdrop-filter: blur(8px);
+    }
+
+    /* Reactions */
+    .reactRow{
+      display:flex;
+      gap:10px;
+      justify-content:center;
+      align-items:center;
+      margin-top:4px;
+      flex-wrap:wrap;
+    }
+    .react{
+      width:46px;height:46px;
+      border-radius:16px;
+      display:grid; place-items:center;
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10);
+      font-size:22px;
+      cursor:pointer;
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform .12s ease, background .12s ease, border-color .12s ease;
+    }
+    .react:active{transform:scale(.96)}
+    .react.sel{
+      background:rgba(255,255,255,.11);
+      border-color:rgba(255,255,255,.20);
+    }
+
+    /* Bottom sheet */
+    .sheetBackdrop{
+      position:fixed; inset:0;
+      background:rgba(0,0,0,.55);
+      display:none;
+      align-items:flex-end;
+      justify-content:center;
+      padding:0 12px calc(12px + var(--safeB));
+      z-index:2000;
+    }
+    .sheetBackdrop.show{display:flex}
+    .sheet{
+      width:min(420px, 100%);
+      background:rgba(22,22,22,.92);
+      border:1px solid rgba(255,255,255,.14);
+      border-radius:26px;
+      padding:10px 10px 12px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 18px 60px rgba(0,0,0,.55);
+    }
+    .sheetHandle{
+      width:46px;height:5px;border-radius:99px;background:rgba(255,255,255,.22);
+      margin:6px auto 10px;
+    }
+    .sheetTitle{font-size:13px;color:var(--muted2);letter-spacing:.08em;font-weight:850;margin:0 0 6px}
+    .sheetGrid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:10px;
+    }
+    .sheetBtn{
+      border-radius:18px;
+      padding:14px 12px;
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(255,255,255,.06);
+      color:#fff;
+      font-weight:760;
+      letter-spacing:-0.01em;
+      text-align:left;
+      cursor:pointer;
+      user-select:none;
+    }
+    .sheetBtn .sTop{font-size:12px;color:var(--muted2);font-weight:850;letter-spacing:.10em}
+    .sheetBtn .sMain{margin-top:6px;font-size:15px;font-weight:800}
+    .sheetBtn:active{transform:scale(.99)}
+
+    /* Modal (legal + icebreaker) */
+    .modalBackdrop{
+      position:fixed; inset:0;
+      background:rgba(0,0,0,.62);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:18px;
+      z-index:2500;
+    }
+    .modalBackdrop.show{display:flex}
+    .modal{
+      width:min(520px, 100%);
+      max-height:min(72vh, 680px);
+      overflow:auto;
+      background:rgba(20,20,20,.94);
+      border:1px solid rgba(255,255,255,.14);
+      border-radius:26px;
+      padding:16px 16px 12px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 18px 60px rgba(0,0,0,.6);
+    }
+    .modalHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .modalTitle{font-size:16px;font-weight:850;letter-spacing:-0.01em;margin:0}
+    .closeX{
+      width:38px;height:38px;border-radius:999px;border:1px solid rgba(255,255,255,.14);
+      background:rgba(255,255,255,.06); color:#fff;
+      display:grid; place-items:center;
+      cursor:pointer;
+      user-select:none;
+    }
+    .modalText{color:var(--muted);font-size:14px;line-height:1.45;margin:10px 0 0}
+    .toast{
+      position:fixed;
+      left:50%; transform:translateX(-50%);
+      bottom:calc(84px + var(--safeB));
+      background:rgba(255,255,255,.12);
+      border:1px solid rgba(255,255,255,.18);
+      padding:10px 12px;
+      border-radius:999px;
+      color:#fff;
+      font-size:13px;
+      letter-spacing:-0.01em;
+      backdrop-filter: blur(12px);
+      display:none;
+      z-index:3000;
+      max-width:calc(100% - 24px);
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .toast.show{display:block}
+
+    /* Send screen */
+    .tabs{
+      width:100%;
+      max-width:380px;
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:8px;
+    }
+    .tab{
+      padding:10px 10px;
+      border-radius:16px;
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(255,255,255,.05);
+      font-weight:820;
+      font-size:14px;
+      letter-spacing:-0.01em;
+      color:#fff;
+      cursor:pointer;
+      user-select:none;
+      text-transform:lowercase;
+      transition:transform .12s ease, background .12s ease, border-color .12s ease, box-shadow .12s ease;
+    }
+    .tab:active{transform:scale(.985)}
+    .tab.active{background:rgba(255,255,255,.10); border-color:rgba(255,255,255,.22); color:var(--white)}
+    /* stronger color cues so the selection is obvious */
+    .tab.active.friends{background:rgba(47,125,247,.22); border-color:rgba(47,125,247,.55); box-shadow:0 0 0 2px rgba(47,125,247,.28), 0 12px 24px rgba(0,0,0,.28)}
+    .tab.active.crush{background:rgba(255,62,168,.22); border-color:rgba(255,62,168,.55); box-shadow:0 0 0 2px rgba(255,62,168,.26), 0 12px 24px rgba(0,0,0,.28)}
+    .tab.active.chaos{background:rgba(255,153,0,.20); border-color:rgba(255,153,0,.55); box-shadow:0 0 0 2px rgba(255,153,0,.22), 0 12px 24px rgba(0,0,0,.28)}
+    .vibeGrid{
+      width:100%;
+      max-width:380px;
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:10px;
+      margin-top:2px;
+    }
+    .vibeBtn{
+      padding:14px 14px;
+      border-radius:18px;
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.12);
+      color:#fff;
+      font-weight:820;
+      letter-spacing:-0.01em;
+      text-align:left;
+      cursor:pointer;
+      user-select:none;
+    }
+    .vibeBtn.active{background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.22)}
+    .vibeBtn .mini{display:block; margin-top:6px; font-size:12px; color:var(--muted2); font-weight:780}
+
+    /* Make sure no scroll: scale down on short screens */
+    @media (max-height: 700px){
+      h1{font-size:30px}
+      .holdWrap{transform:scale(.94)}
+      .pct{font-size:56px}
+      .selfieFrame img{height:200px}
+    }
+    @media (max-height: 620px){
+      .holdWrap{transform:scale(.88)}
+      .selfieFrame img{height:180px}
+      .card{padding:16px 16px 14px}
+    }
+  
+
+    .pctSub{
+      margin:0 0 14px;
+      font-size:14px;
+      color:var(--muted2);
+      text-align:center;
+      min-height:18px;
+    }
+
+    /* Score explanation (ultra-minimal) */
+    .pctMeta{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      margin:-10px 0 10px;
+      color:rgba(255,255,255,.46);
+      font-size:12px;
+      letter-spacing:-0.01em;
+    }
+    .pctMeta span{display:none;}
+    .infoBtn{
+      width:22px;height:22px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.16);
+      background:rgba(255,255,255,.06);
+      color:rgba(255,255,255,.72);
+      font-weight:850;
+      font-size:12px;
+      display:inline-grid;
+      place-items:center;
+      padding:0;
+      cursor:pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .insight{
+      margin:6px 0 0;
+      text-align:center;
+      font-size:13px;
+      color:rgba(255,255,255,.60);
+      line-height:1.35;
+      min-height:18px;
+    }
+    .popIn{
+      animation: popIn .16s ease-out;
+    }
+    @keyframes popIn{
+      from{ transform:scale(.97); opacity:.0; }
+      to{ transform:scale(1); opacity:1; }
+    }
+    .heartFx{
+      position:fixed;
+      left:0; top:0;
+      width:100vw; height:100vh;
+      pointer-events:none;
+      overflow:hidden;
+      z-index:50;
+    }
+    .heartP{
+      position:absolute;
+      font-size:16px;
+      opacity:0;
+      animation: heartUp .8s ease-out forwards;
+      filter: drop-shadow(0 6px 12px rgba(0,0,0,.35));
+    }
+    @keyframes heartUp{
+      0%{ transform:translateY(14px) scale(.92); opacity:0; }
+      18%{ opacity:.78; }
+      100%{ transform:translateY(-64px) scale(1.04); opacity:0; }
+    }
+
+</style>
+</head>
+<body>
+  <div class="app" id="app">
+
+    <!-- SCREEN: INTRO -->
+    <section class="screen active" id="scr_intro" aria-label="Intro">
+      <div class="topSpace"></div>
+      <div class="eyes" aria-hidden="true">👀</div>
+
+      <h1 id="intro_title">someone guessed your vibe</h1>
+      <p class="sub">maybe someone you know…</p>
+
+      <div class="btnRow">
+        <button class="btn primary" id="btn_tap">tap to reveal</button>
+      </div>
+
+      <div class="pill" id="daily_pill" style="display:none">
+        ✨ daily vibe ready
+        <button class="btn ghost small" id="btn_daily">open</button>
+      </div>
+    </section>
+
+    <!-- SCREEN: HOLD -->
+    <section class="screen" id="scr_hold" aria-label="Hold to reveal">
+      <div class="topSpace"></div>
+      <div class="eyes" aria-hidden="true">👀</div>
+      <h2>did they guess your vibe?</h2>
+      <p class="sub">hold to reveal</p>
+
+      <div class="holdWrap" id="holdArea">
+        <div class="ring" id="ring"></div>
+        <div class="holdInner" id="holdBtn" role="button" aria-label="Hold">
+          <div class="holdLabel">HOLD</div>
+          <div class="holdHint" id="holdHint">release to cancel</div>
+        </div>
+      </div>
+
+      <div class="micro" id="micro_hold"></div>
+
+      <div class="btnRow">
+        <button class="btn secondary" id="btn_back_intro">back</button>
+      </div>
+    </section>
+
+    <!-- SCREEN: RESULT -->
+    <section class="screen" id="scr_result" aria-label="Result">
+      <div class="topSpace"></div>
+      <div class="eyes" aria-hidden="true">👀</div>
+      <h2>your vibe result</h2>
+
+      <div class="card">
+        <div class="pct" id="pct">54%</div>
+        <div class="pctSub" id="pctSub"></div>
+        <div class="pctMeta" aria-label="Score meaning">
+          <span id="pctMetaText">How accurately people read your energy.</span>
+          <button class="infoBtn" id="btn_scoreInfo" aria-label="About your score">i</button>
+        </div>
+        <div class="insight" id="insightLine"></div>
+        <div class="kv">
+          <div class="kvCol">
+            <div class="kvTop">THEY GUESSED</div>
+            <div class="kvVal"><span class="dot" id="dotGuess"></span><span id="guessText">romantic</span> <span id="guessEmoji">💗</span></div>
+          </div>
+          <div class="kvCol">
+            <div class="kvTop">YOU ARE</div>
+            <div class="kvVal"><span class="dot" id="dotYou"></span><span id="youText">calm</span> <span id="youEmoji">🔵</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pill" id="more_waiting" style="display:none"></div>
+
+      <div class="reactRow" aria-label="Reactions">
+        <div class="react" data-r="👀">👀</div>
+        <div class="react" data-r="🔥">🔥</div>
+        <div class="react" data-r="💀">💀</div>
+        <div class="react" data-r="💖">💖</div>
+        <div class="react" data-r="😂">😂</div>
+      </div>
+
+      <div class="btnRow" style="margin-top:6px;display:none" id="row_sendReaction">
+        <button class="btn ghost small" id="btn_sendReaction">send reaction</button>
+      </div>
+
+      <div class="btnRow" style="margin-top:4px">
+        <button class="btn primary" id="btn_sendBack">send vibe back</button>
+      </div>
+
+      <div class="btnRow" style="margin-top:-2px">
+        <button class="btn secondary" id="btn_shareStory">share story</button>
+        <button class="btn secondary" id="btn_shareLink">share link</button>
+        <button class="btn ghost" id="btn_more">more</button>
+      </div>
+
+      <div class="btnRow" style="margin-top:-4px">
+        <button class="btn ghost small" id="btn_again">again</button>
+      </div>
+    </section>
+
+    <!-- SCREEN: SEND -->
+    <section class="screen" id="scr_send" aria-label="Send vibe back">
+      <div class="topSpace"></div>
+      <div class="eyes" aria-hidden="true">👀</div>
+      <h2>guess their vibe</h2>
+      <p class="sub">one tap · anonymous</p>
+
+      <div class="tabs" role="tablist" aria-label="Mode">
+        <div class="tab" data-mode="crush">💖 crush</div>
+        <div class="tab active friends" data-mode="friends">🤝 friends</div>
+        <div class="tab" data-mode="chaos">⚡ chaos</div>
+      </div>
+
+      <div class="vibeGrid" id="vibeGrid"></div>
+
+      <div class="btnRow">
+        <button class="btn secondary" id="btn_send_back">back</button>
+        <button class="btn primary" id="btn_send">send</button>
+      </div>
+    </section>
+
+    <!-- SCREEN: DAILY -->
+    <section class="screen" id="scr_daily" aria-label="Daily vibe">
+      <div class="topSpace"></div>
+      <div class="eyes" aria-hidden="true">✨</div>
+      <h2>today’s vibe about you</h2>
+      <p class="sub">tap to reveal</p>
+
+      <div class="card" style="text-align:left" id="dailyCard">
+        <div class="kvTop">TODAY</div>
+        <div style="margin-top:10px;font-size:22px;font-weight:860;letter-spacing:-0.02em" id="dailyLine">people see you as <span style="opacity:.9">calm energy</span></div>
+        <p class="modalText" style="margin-top:10px">Send one vibe today to keep your streak.</p>
+      </div>
+
+      <div class="btnRow" style="gap:12px">
+        <button class="btn primary" id="btn_daily_send">send one vibe</button>
+        <button class="btn secondary" id="btn_daily_done">done</button>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Bottom sheet -->
+  <div class="sheetBackdrop" id="sheetBackdrop" aria-hidden="true">
+    <div class="sheet" role="dialog" aria-label="More">
+      <div class="sheetHandle"></div>
+      <div class="sheetTitle">MORE</div>
+      <div class="sheetGrid">
+        <div class="sheetBtn" id="btn_selfieCheck">
+          <div class="sTop">SELFIE</div><div class="sMain">vibe check</div>
+        </div>
+        <div class="sheetBtn" id="btn_duo">
+          <div class="sTop">DUO</div><div class="sMain">selfie card</div>
+        </div>
+        <div class="sheetBtn" id="btn_icebreaker">
+          <div class="sTop">ICEBREAKER</div><div class="sMain">start the vibe</div>
+        </div>
+        <div class="sheetBtn" id="btn_dailyFromSheet">
+          <div class="sTop">DAILY</div><div class="sMain">open today</div>
+        </div>
+      </div>
+      <div class="btnRow" style="margin-top:10px">
+        <button class="btn ghost" id="btn_closeSheet">close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal (legal + icebreaker + selfie flow) -->
+  <div class="modalBackdrop" id="modalBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Modal">
+      <div class="modalHead">
+        <h3 class="modalTitle" id="modalTitle">Modal</h3>
+        <div class="closeX" id="modalClose">✕</div>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Copied</div>
+
+  <!-- Hidden input for selfie capture -->
+  <input type="file" id="fileSelfie" accept="image/*" capture="user" style="display:none" />
+  <input type="file" id="fileDuo" accept="image/*" capture="user" style="display:none" />
+
+<script src="app.js" defer></script>
+
+  <div class="heartFx" id="heartFx" aria-hidden="true"></div>
+</body>
+</html>
